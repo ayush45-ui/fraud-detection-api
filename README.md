@@ -1,2 +1,4 @@
 # fraud-detection-api
 Credit card fraud detection model with a cost-based alert threshold, served through a FastAPI scoring API (work in progress)
+
+For each credit card transaction, the model receives 30 features (Time, V1 to V28, and Amount) and outputs a fraud score between 0 and 1. If the score is above a chosen threshold, the system raises an alert, meaning the transaction is suspected fraud and needs investigation. The user is an analyst team of 6 members working 8-hour shifts, and each alert takes about 10 minutes to review, so the team can handle at most 288 alerts per day. Assuming an analyst's time costs 30 euros per hour, one false alarm (an alert on a normal transaction) costs 5 euros. A missed fraud (a real fraud that raised no alert) costs the amount of the transaction. The dataset has 492 frauds over two days, and the team can review about 576 alerts over that time, which leaves little room for false alarms, so the threshold must be chosen carefully.
