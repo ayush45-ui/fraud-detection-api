@@ -113,14 +113,18 @@ python -m pytest
 ## Roadmap
 ## phase 2 results 
 
-here we used class weights to make the fraud noticed while training because the dataset has huge magnitude difference between the 
-normal transactions and the fraud ones , we compared mean of pr-auc , roc-auc amd other metrics for unweighted one , then a balanced 
-weight a nd finally with a cost ratio class weight which is calculated from the dataset 
+### Phase 2a: class weights
 
-Setting    	PR-AUC (std)	   ROC-AUC   	Alerts per fold	    Precision	Recall
-No weights	0.574 (0.168)	   0.942	  about 34	             0.80  	0.38
-Weight 23.81	0.745 (0.067)	 0.952	  about 86	              0.64	0.79
-"balanced"	0.729 (0.096) 	 0.943 	  about 1,134	            0.06	0.84
+Only 0.17% of transactions are fraud, so an ordinary model barely notices them during training. A **class weight** makes each fraud count more in the training loss. I compared three settings on folds 1-4 (without `Time`):
 
-here we can see that balanced performs better on recall but fails miserably on precision , so we compare on mean pr-auc , which are 
-very close to each other
+- no weights
+- `class_weight="balanced"` (a fraud counts hundreds of times as much as a normal row)
+- a cost-ratio weight of **23.81** = average fraud amount / cost of one false alarm
+
+| Setting | PR-AUC mean (std) | ROC-AUC mean | Alerts per fold | Precision @0.5 | Recall @0.5 |
+|---|---|---|---|---|---|
+| No weights | 0.574 (0.168) | 0.942 | ~34 | 0.80 | 0.38 |
+| Weight 23.81 | **0.745** (0.067) | 0.952 | ~86 | 0.64 | 0.79 |
+| `"balanced"` | 0.729 (0.096) | 0.943 | ~1,134 | 0.06 | 0.84 |
+
+**Takeaways.** Both weights beat no weights in every fold. The two weights rank about equally, because the PR-AUC gap is smaller than the fold-to-fold spread. At the default 0.5 cutoff, though, `"balanced"` raises about 1,100 alerts per fold at 6% precision, which analysts could not review. I keep 23.81 for now, and the final threshold will be chosen from costs.
