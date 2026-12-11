@@ -111,4 +111,16 @@ python -m pytest
 - There is no customer or card ID, so each transaction is scored on its own, with no history.
 
 ## Roadmap
+## phase 2 results 
 
+here we used class weights to make the fraud noticed while training because the dataset has huge magnitude difference between the 
+normal transactions and the fraud ones , we compared mean of pr-auc , roc-auc amd other metrics for unweighted one , then a balanced 
+weight a nd finally with a cost ratio class weight which is calculated from the dataset 
+
+Setting    	PR-AUC (std)	   ROC-AUC   	Alerts per fold	    Precision	Recall
+No weights	0.574 (0.168)	   0.942	  about 34	             0.80  	0.38
+Weight 23.81	0.745 (0.067)	 0.952	  about 86	              0.64	0.79
+"balanced"	0.729 (0.096) 	 0.943 	  about 1,134	            0.06	0.84
+
+here we can see that balanced performs better on recall but fails miserably on precision , so we compare on mean pr-auc , which are 
+very close to each other
