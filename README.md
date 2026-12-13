@@ -128,3 +128,23 @@ Only 0.17% of transactions are fraud, so an ordinary model barely notices them d
 | `"balanced"` | 0.729 (0.096) | 0.943 | ~1,134 | 0.06 | 0.84 |
 
 **Takeaways.** Both weights beat no weights in every fold. The two weights rank about equally, because the PR-AUC gap is smaller than the fold-to-fold spread. At the default 0.5 cutoff, though, `"balanced"` raises about 1,100 alerts per fold at 6% precision, which analysts could not review. I keep 23.81 for now, and the final threshold will be chosen from costs.
+
+## choosing the c value while regularization 
+
+### Phase 2b: regularization
+
+**Regularization** adds a penalty on large slopes so the model cannot lean too hard on a few examples. In scikit-learn the strength is set by `C`, and a smaller `C` means a stronger penalty. I compared L2 penalties on folds 1-4 (without `Time`, fraud weight 23.81).
+
+| C | PR-AUC mean (std) | ROC-AUC mean | Alerts per fold @0.5 |
+|---|---|---|---|
+| 10 | 0.740 (0.071) | 0.952 | 86 |
+| 1 | 0.746 (0.066) | 0.952 | 86 |
+| 0.1 | 0.755 (0.063) | 0.954 | 84 |
+| 0.01 | 0.759 (0.066) | 0.958 | 78 |
+| **0.003** | **0.760** (0.065) | 0.961 | 75 |
+| 0.001 | 0.759 (0.066) | 0.964 | 67 |
+
+**Takeaways.** we started with c = 10 , a weak  penalty , with increasing the strength of penalty , there was rise in both PR-AUC and pecision 
+indicating that a stronger penalty was yielding better metrics but as we go below c=0.01 , the PR-AUC plateaus and ultimately stops increasing , at c = 0.003 , PR-AUC was 0.760 (the best achieved ) , so we will pick c =0.003 
+
+L1 regularization (C = 0.1, fold 4) set only 1 of 29 slopes (V18) to exactly zero. With so few features and plenty of data, I keep all features and use the L2 penalty with C = 0.003.
