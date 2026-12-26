@@ -148,3 +148,33 @@ Only 0.17% of transactions are fraud, so an ordinary model barely notices them d
 indicating that a stronger penalty was yielding better metrics but as we go below c=0.01 , the PR-AUC plateaus and ultimately stops increasing , at c = 0.003 , PR-AUC was 0.760 (the best achieved ) , so we will pick c =0.003 
 
 L1 regularization (C = 0.1, fold 4) set only 1 of 29 slopes (V18) to exactly zero. With so few features and plenty of data, I keep all features and use the L2 penalty with C = 0.003.
+
+## XGboost v/s LOgistic Regression
+XGBoost's PR-AUC exceeded logistic regression's in 3 of 4 folds (differences +0.051, +0.024, -0.023, +0.021; mean +0.018), but the differences vary more than their average, so I treat the two models as tied before tuning.
+## settings after hyperparameter tuning
+
+max_depth=4, learning_rate=0.05, n_estimators=600, min_child_weight=10, subsample=1.0, colsample_bytree=0.6, scale_pos_weight=23.810
+
+### Phase 2e: cost-based threshold and final model choice
+
+Cost = EUR 5 per false alarm + the `Amount` of every missed fraud, summed over the validation chunks of folds 1-4.
+
+| Setting | Total cost (EUR) | Saving vs do nothing | Alerts per day (capacity 288) |
+|---|---|---|---|
+| Do nothing | 37,380 | 0% | 0 |
+| Logistic @0.5 | 11,530 | 69.2% | 243.5 |
+| XGBoost @0.5 | **10,485** | **72.0%** | 205.7 |
+
+Per-fold cost:
+
+| Setting | Fold 1 | Fold 2 | Fold 3 | Fold 4 |
+|---|---|---|---|---|
+| Do nothing | 9,111 | 7,160 | 10,206 | 10,904 |
+| Logistic @0.5 | 2,128 | 1,284 | 5,586 | 2,532 |
+| XGBoost @0.5 | 1,798 | 1,271 | 5,025 | 2,391 |
+
+- **Threshold 0.5 is within 0.2% of each model's lowest cost** (logistic 11,510 at 0.495, XGBoost 10,470 at 0.51). This is expected, because the class weight was derived from the costs. A "middle of the low region" rule gave 0.45 and 0.34 without lowering the cost, so I rejected it and keep 0.5 for both.
+- **Capacity holds** for both models at 0.5.
+- **XGBoost was cheaper in all 4 folds** (gap +329, +13, +562, +141; mean 261, standard error 119, about 2.2 standard errors), roughly 9% cheaper overall. With only 4 overlapping folds this is moderate evidence, not proof, and it matches the PR-AUC direction.
+
+**Selected model: tuned XGBoost at threshold 0.5.** TODO: confirm. Not run: kNN (low priority, and expensive on about 190,000 rows).
